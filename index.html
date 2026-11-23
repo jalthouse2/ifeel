@@ -57,16 +57,16 @@
   main { max-width: 720px; margin: 0 auto; padding: 0 16px 24px; display: flex; flex-direction: column; align-items: center; }
   h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; margin: 6px 0 10px; text-align: center; color: var(--ink-soft); min-height: 1.3em; }
 
-  .wheelwrap { position: relative; width: min(96vw, calc(100dvh - 470px), 600px); min-width: 280px; aspect-ratio: 1; margin-top: 26px; }
+  .wheelwrap { position: relative; width: min(calc(100vw - 40px), calc(100dvh - 430px), 600px); min-width: 280px; aspect-ratio: 1; margin: 8px 28px 0 0; }
   #wheel { width: 100%; height: 100%; display: block; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
   #wheel:active { cursor: grabbing; }
   #wheel:focus { outline: none; }
   #wheel:focus-visible .hub { stroke: var(--accent); stroke-width: 6; }
   .pointer {
-    position: absolute; left: 50%; top: -30px; transform: translateX(-50%);
+    position: absolute; right: -30px; top: 50%; transform: translateY(-50%);
     width: 0; height: 0; z-index: 2; pointer-events: none;
-    border-left: 13px solid transparent; border-right: 13px solid transparent;
-    border-top: 22px solid var(--ink);
+    border-top: 13px solid transparent; border-bottom: 13px solid transparent;
+    border-right: 22px solid var(--ink);
     filter: drop-shadow(0 2px 2px rgba(38,50,74,.25));
   }
   .seg path { stroke: rgba(255,255,255,.8); stroke-width: 2; }
@@ -83,8 +83,10 @@
   .rings span { font-size: 15px; font-weight: 600; color: var(--ink-soft); margin-right: 4px; }
   .rings button { width: 34px; height: 38px; border: 0; border-radius: 50%; background: none; font-size: 16px; font-weight: 700; }
   .rings button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-  .zoombtn { position: absolute; right: 0; top: -40px; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; z-index: 3; }
-  .zoombtn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .zoomctl { position: absolute; right: 0; top: 0; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+  .zoomctl button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); box-shadow: 0 1px 4px rgba(38,50,74,.18); display: grid; place-items: center; }
+  .backbtn { position: absolute; left: 0; top: 0; z-index: 3; border: 0; border-radius: 999px; padding: 0 16px; height: 46px; font-size: 16px; font-weight: 700; background: rgba(255,255,255,.92); box-shadow: 0 1px 4px rgba(38,50,74,.18); }
+  .backbtn[hidden] { display: none; }
   .readout { display: flex; align-items: center; gap: 14px; min-height: 76px; margin-top: 10px; }
   .readout .dot { width: 22px; height: 22px; border-radius: 50%; flex: none; box-shadow: 0 0 0 3px rgba(255,255,255,.9); transition: background .3s; }
   .readout .path { font-size: 16px; color: var(--ink-soft); font-weight: 500; }
@@ -176,9 +178,13 @@
   <h1 id="prompt">How are you, right now?</h1>
   <div class="wheelwrap">
     <div class="pointer" aria-hidden="true"></div>
-    <button class="zoombtn" id="zoomBtn" aria-pressed="false" aria-label="Close-up"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path><path d="M7.5 10.5h6"></path><path id="zoomPlus" d="M10.5 7.5v6"></path></svg></button>
+    <div class="zoomctl" role="group" aria-label="Zoom">
+      <button id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M12 5v14"></path></svg></button>
+      <button id="zoomOut" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+    </div>
+    <button class="backbtn" id="backBtn" hidden>‹ Back</button>
     <svg id="wheel" viewBox="-500 -500 1000 1000" role="application" aria-label="Emotion wheel. Use left and right arrows to turn, Enter to open or choose, Escape to go back." tabindex="0">
-      <defs><clipPath id="wclip"><rect x="-520" y="-760" width="1040" height="1260"></rect></clipPath></defs>
+      <defs><clipPath id="wclip"><rect x="-500" y="-500" width="1080" height="1000"></rect></clipPath></defs>
       <g clip-path="url(#wclip)"><g id="zoom"><g id="segs"></g>
       <g id="centerG">
         <circle class="hub" r="86"></circle>
@@ -583,16 +589,22 @@
   // ---------- Geometry ----------
   const NS = 'http://www.w3.org/2000/svg';
   const RADII = { 1: [88, 468], 2: [88, 248, 468], 3: [88, 192, 314, 468], 4: [88, 168, 252, 352, 468] }, BUMP = 78;
-  const SC = 2.1;  // close-up magnification
+  // The pointer sits on the right (3 o'clock), so the slice under it is read left to right.
+  const PTR = 90;
+  // View: zoom S (1 = whole wheel) and the wheel centre's x (cx), in viewBox units. Pinch, the +/- buttons
+  // or the mouse wheel zoom; two fingers (or shift-drag) slide the wheel left and right.
+  const ZMIN = 1, ZMAX = 4.5, ZPHONE = 1.9;
   const narrow = window.innerWidth < 700;
-  let layers = narrow ? 4 : 3, closeup = narrow, zc = closeup ? 1 : 0, viewExtra = 1;
+  let layers = narrow ? 4 : 3, S = narrow ? ZPHONE : 1, cx = 0, viewExtra = 1;
   try {
     const v = +localStorage.getItem('ifeel.rings2'); if (v >= 1 && v <= 4) layers = v;
-    const c = localStorage.getItem('ifeel.closeup'); if (c === '0' || c === '1') { closeup = c === '1'; zc = closeup ? 1 : 0; }
+    const z = +localStorage.getItem('ifeel.zoom'); if (z >= ZMIN && z <= ZMAX) S = z;
   } catch (e) {}
-  // Close-up: the wheel is drawn SC times bigger with its centre near the bottom, so only the top arc shows.
-  const viewS = () => 1 + zc * (SC - 1);
-  const viewTy = () => zc * (468 * SC - 470);
+  const cxRange = sc => { const lo = 476 - 468 * sc; return [lo, Math.max(lo, 0)]; };
+  const clampCx = () => { const [lo, hi] = cxRange(S); cx = Math.min(hi, Math.max(lo, cx)); };
+  cx = cxRange(S)[0];
+  const zf = () => Math.min(1, (S - 1) / 1.2);   // 0 = whole wheel, 1 = zoomed in
+  const viewS = () => S;
   const mod = (a, m) => ((a % m) + m) % m;
   const norm = a => mod(a + 180, 360) - 180;
   const pt = (r, a) => { const t = a * Math.PI / 180; return [r * Math.sin(t), -r * Math.cos(t)]; };
@@ -609,7 +621,7 @@
   let K = 1, W = 14, maxRing = 1;
 
   // Lens: slices near the pointer get wider (fisheye on angle), longer and larger-lettered.
-  const fish = d => { const k = K * (1 - .7 * zc), n = Math.round(d / 360), r = d - 360 * n, x = r / 180; return 180 * (k + 1) * x / (k * Math.abs(x) + 1) + 360 * n; };
+  const fish = d => { const k = K * (1 - .75 * zf()), n = Math.round(d / 360), r = d - 360 * n, x = r / 180; return 180 * (k + 1) * x / (k * Math.abs(x) + 1) + 360 * n; };
 
   function layout(node) {
     const out = [], n = Math.min(layers, 4 - node.depth), radii = RADII[n];
@@ -657,15 +669,15 @@
   }
 
   function draw() {
-    const p = mod(-rot, 360);
+    const p = mod(PTR - rot, 360);
     const ci = pick(), onPath = new Set();
     for (let x = segs[ci]; x; x = x.parentSeg) onPath.add(x);
     for (const s of segs) {
       const d0 = norm(s.a0 - p), d1 = d0 + (s.a1 - s.a0), dm = (d0 + d1) / 2;
       const e = Math.exp(-((dm / W) ** 2));
       const D0 = fish(d0), D1 = fish(d1), Dm = (D0 + D1) / 2;
-      const r1 = s.r1 + (s.ring === maxRing ? BUMP * (1 - .7 * zc) * e : onPath.has(s) ? 10 : 0);
-      s.p.setAttribute('d', arcPath(s.r0, r1, D0, D1));
+      const r1 = s.r1 + (s.ring === maxRing ? BUMP * (1 - .75 * zf()) * e : onPath.has(s) ? 10 : 0);
+      s.p.setAttribute('d', arcPath(s.r0, r1, PTR + D0, PTR + D1));
       const glow = Math.max(s.ring === maxRing ? e : 0, onPath.has(s) ? .75 : 0);
       s.p.setAttribute('fill', rgbToHex(s.rgb.map((v, j) => v + (s.brgb[j] - v) * glow)));
       const rm = (s.r0 + r1) / 2;
@@ -673,17 +685,18 @@
       const radial = r1 - s.r0 - 18;
       const fs = Math.min(baseFont(s) * (1 + .55 * e), arcW * 0.8, radial / (s.node.name.length * 0.6));
       if (fs * viewS() < 14) { s.t.setAttribute('visibility', 'hidden'); continue; }
-      const flip = mod(Dm, 360) > 180;
+      const flip = mod(PTR + Dm, 360) > 180;
       s.t.setAttribute('visibility', 'visible');
       s.t.setAttribute('font-size', fs.toFixed(1));
-      s.t.setAttribute('transform', `rotate(${(Dm - 90).toFixed(2)}) translate(${rm.toFixed(1)} 0)${flip ? ' rotate(180)' : ''}`);
+      s.t.setAttribute('transform', `rotate(${(PTR + Dm - 90).toFixed(2)}) translate(${rm.toFixed(1)} 0)${flip ? ' rotate(180)' : ''}`);
     }
     if (ci !== current) setCurrent(ci);
   }
 
   function setView(extra) {
     if (extra !== undefined) viewExtra = extra;
-    zoomG.setAttribute('transform', `translate(0 ${viewTy().toFixed(1)}) scale(${(viewS() * viewExtra).toFixed(4)})`);
+    zoomG.setAttribute('transform', `translate(${cx.toFixed(1)} 0) scale(${(S * viewExtra).toFixed(4)})`);
+    $('backBtn').hidden = focus === ROOT || breathing;
   }
 
   function updateHub() {
@@ -692,11 +705,11 @@
     else { $('hubMain').textContent = focus.name; $('hubSub').textContent = '‹ back'; }
     $('hubMain').setAttribute('font-size', focus.name.length > 9 ? 22 : 28);
     $('prompt').textContent = focus === ROOT ? 'How are you, right now?' : `${focus.name}… which kind?`;
-    $('hint').textContent = 'Drag to turn · tap a slice to open it · pinch or tap the magnifier for a close-up';
+    $('hint').textContent = 'Drag to turn · tap a slice to open it · pinch, or use + and −, to zoom; two fingers slide it';
   }
 
   function pick() {
-    const p = mod(-rot, 360);
+    const p = mod(PTR - rot, 360);
     let best = -1;
     segs.forEach((s, i) => { if (p >= s.a0 && p < s.a1 && (best < 0 || s.ring > segs[best].ring)) best = i; });
     return best;
@@ -754,7 +767,7 @@
 
   function snapTo(s, then) {
     if (!s) return;
-    const from = rot, to = rot + norm(-s.mid - rot);
+    const from = rot, to = rot + norm(PTR - s.mid - rot);
     tween(560, k => { rot = from + (to - from) * k; draw(); }, () => {
       spinning = false;
       if (navigator.vibrate) navigator.vibrate(12);
@@ -786,7 +799,7 @@
       rot = 0;
       build();
       const first = segs.find(s => s.ring === maxRing);
-      rot = -first.mid; draw();
+      rot = PTR - first.mid; draw(); setView();
       const inScale = dir === 'in' ? 0.86 : 1.14;
       tween(260, k => { setView(inScale + (1 - inScale) * k); zoomG.style.opacity = k; });
     });
@@ -827,29 +840,41 @@
 
   // ---------- Pointer input ----------
   let drag = null;
-  const centre = () => { const r = svg.getBoundingClientRect(); return [r.left + r.width / 2, r.top + (viewTy() + 500) / 1000 * r.height, r.width * viewS()]; };
+  const centre = () => { const r = svg.getBoundingClientRect(); return [r.left + (cx + 500) / 1000 * r.width, r.top + r.height / 2, r.width * S]; };
   const angleOf = (e, c) => Math.atan2(e.clientX - c[0], -(e.clientY - c[1])) * 180 / Math.PI;
 
   const pts = new Map(); let pinch = null;
   const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   svg.addEventListener('pointerdown', e => {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2) { drag = null; pinch = { d0: spread() }; return; }
+    if (pts.size === 2) {
+      drag = null; stop();
+      const [a, b] = [...pts.values()];
+      pinch = { d0: spread(), s0: S, cx0: cx, mx0: (a.x + b.x) / 2 };
+      return;
+    }
     if (breathing) endBreath(true);
     stop();
     const c = centre();
+    if (e.shiftKey) { drag = { pan: true, x: e.clientX, cx0: cx, moved: 99 }; svg.setPointerCapture(e.pointerId); return; }
     drag = { c, last: angleOf(e, c), t: performance.now(), t0: performance.now(), x: e.clientX, y: e.clientY, moved: 0, vel: 0, target: e.target };
     svg.setPointerCapture(e.pointerId);
   });
   svg.addEventListener('pointermove', e => {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && pts.size === 2) {
-      const r = spread() / pinch.d0;
-      if (r > 1.18 && !closeup) { setCloseup(true); pinch = null; }
-      else if (r < 0.85 && closeup) { setCloseup(false); pinch = null; }
+      const [a, b] = [...pts.values()], rect = svg.getBoundingClientRect(), u = 1000 / rect.width;
+      const mx = (a.x + b.x) / 2;
+      const ns = Math.min(ZMAX, Math.max(ZMIN, pinch.s0 * spread() / pinch.d0));
+      // keep the point between the fingers where it was, then follow the fingers sideways
+      const fx0 = (pinch.mx0 - rect.left) * u - 500;
+      const world = (fx0 - pinch.cx0) / pinch.s0;
+      S = ns; cx = fx0 - world * ns + (mx - pinch.mx0) * u;
+      clampCx(); setView(); draw(); saveZoom();
       return;
     }
     if (!drag) return;
+    if (drag.pan) { cx = drag.cx0 + (e.clientX - drag.x) * 1000 / svg.getBoundingClientRect().width; clampCx(); setView(); return; }
     drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
     const r = Math.hypot(e.clientX - drag.c[0], e.clientY - drag.c[1]);
     const a = angleOf(e, drag.c);
@@ -865,10 +890,18 @@
     if (pts.size < 2) pinch = null;
     if (!drag) return;
     const now = performance.now(), d = drag; drag = null;
+    if (d.pan) return;
     if (d.moved < 8 && now - d.t0 < 450) { spinning = false; return tap(d.target); }
     const v = now - d.t > 90 ? 0 : Math.max(-2.2, Math.min(2.2, d.vel));
     if (Math.abs(v) > 0.05) coast(v); else snapTo(segs[pick()]);
   };
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (breathing) endBreath(true);
+    const fx = 470, world = (fx - cx) / S;   // zoom toward the pointer, like the + and − buttons
+    S = Math.min(ZMAX, Math.max(ZMIN, S * Math.exp(-e.deltaY * 0.0022)));
+    cx = fx - world * S; clampCx(); setView(); draw(); saveZoom();
+  }, { passive: false });
   svg.addEventListener('pointerup', end);
   svg.addEventListener('pointercancel', end);
 
@@ -904,20 +937,18 @@
     try { localStorage.setItem('ifeel.rings2', layers); } catch (e) {}
     const keep = rot; build(); rot = keep; draw(); snapTo(segs[pick()]);
   }));
-  function setCloseup(on) {
-    closeup = on;
-    try { localStorage.setItem('ifeel.closeup', on ? '1' : '0'); } catch (e) {}
-    paintZoomBtn();
-    const z0 = zc, z1 = on ? 1 : 0;
-    tween(420, k => { zc = z0 + (z1 - z0) * k; setView(); draw(); }, () => snapTo(segs[pick()]));
+  function saveZoom() { try { localStorage.setItem('ifeel.zoom', S.toFixed(2)); } catch (e) {} }
+  // Zoom toward the pointer side, so the slice you are on stays in view.
+  function zoomBy(f) {
+    if (breathing) endBreath(true);
+    const s0 = S, cx0 = cx, s1 = Math.min(ZMAX, Math.max(ZMIN, S * f));
+    const anchor = 470, world = (anchor - cx0) / s0;
+    const cx1 = Math.min(cxRange(s1)[1], Math.max(cxRange(s1)[0], anchor - world * s1));
+    tween(320, k => { S = s0 + (s1 - s0) * k; cx = cx0 + (cx1 - cx0) * k; clampCx(); setView(); draw(); }, saveZoom);
   }
-  function paintZoomBtn() {
-    const b = $('zoomBtn');
-    b.setAttribute('aria-pressed', closeup);
-    b.setAttribute('aria-label', closeup ? 'Show the whole wheel' : 'Close-up');
-    $('zoomPlus').style.display = closeup ? 'none' : '';
-  }
-  $('zoomBtn').addEventListener('click', () => { if (breathing) endBreath(true); setCloseup(!closeup); });
+  $('zoomIn').addEventListener('click', () => zoomBy(1.5));
+  $('zoomOut').addEventListener('click', () => zoomBy(1 / 1.5));
+  $('backBtn').addEventListener('click', () => { if (focus !== ROOT) zoomTo(focus.parent, 'out'); });
 
   $('spinBtn').addEventListener('click', spin);
   $('logBtn').addEventListener('click', () => { if (breathing) endBreath(true); const s = segs[current]; if (s) openLog(s.node); });
@@ -1091,8 +1122,8 @@
   // ---------- Start: land on Peaceful › Calm, then three breaths ----------
   build();
   const calm = segs.find(s => s.node.name === 'Calm') || segs.find(s => s.node.name === 'Peaceful');
-  rot = -calm.mid; draw();
-  paintRings(); paintZoomBtn(); setView();
+  rot = PTR - calm.mid; draw();
+  paintRings(); setView();
   startBreath();
 }
 </script>
