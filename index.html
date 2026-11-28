@@ -702,7 +702,7 @@
 
   // ---------- Geometry ----------
   const NS = 'http://www.w3.org/2000/svg';
-  const RADII = { 1: [88, 468], 2: [88, 248, 468], 3: [88, 192, 314, 468], 4: [88, 168, 252, 352, 468] }, BUMP = 78;
+  const R_IN = 88, R_OUT = 468, BUMP = 78;
   // The pointer sits on the right (3 o'clock), so the slice under it is read left to right.
   const PTR = 90;
   // View: zoom S (1 = whole wheel) and the wheel centre's x (cx), in viewBox units. Pinch, the +/- buttons
@@ -738,7 +738,7 @@
   const fish = d => { const k = K * (1 - .75 * zf()), n = Math.round(d / 360), r = d - 360 * n, x = r / 180; return 180 * (k + 1) * x / (k * Math.abs(x) + 1) + 360 * n; };
 
   function layout(node) {
-    const out = [], n = Math.min(layers, ROOT.maxDepth - node.depth), radii = RADII[n];
+    const out = [], n = Math.min(layers, ROOT.maxDepth - node.depth);
     (function place(parent, a0, span, ring) {
       const kids = parent.children;
       let spans;
@@ -749,11 +749,20 @@
       } else spans = kids.map(k => span * k.leaves / parent.leaves);
       let a = a0;
       kids.forEach((k, i) => {
-        out.push({ node: k, a0: a, a1: a + spans[i], r0: radii[ring], r1: radii[ring + 1], ring, n });
+        out.push({ node: k, a0: a, a1: a + spans[i], ring, n });
         if (ring + 1 < n && k.children) place(k, a, spans[i], ring + 1);
         a += spans[i];
       });
     })(node, 0, 360, 0);
+    // Give each ring room for its words: rings with longer labels get wider (long phrases count as two lines).
+    const need = [];
+    for (let r = 0; r < n; r++) {
+      const lens = out.filter(x => x.ring === r).map(x => { const L = x.node.name.length; return / /.test(x.node.name) && L > 12 ? Math.ceil(L / 2) + 2 : L; }).sort((a, b) => a - b);
+      need.push(Math.pow(Math.max(5, lens[Math.floor(lens.length * .8)] || 5), 0.85));
+    }
+    const total = need.reduce((a, b) => a + b, 0), edges = [R_IN];
+    need.forEach(w => edges.push(edges[edges.length - 1] + (R_OUT - R_IN) * w / total));
+    out.forEach(x => { x.r0 = edges[x.ring]; x.r1 = edges[x.ring + 1]; });
     return out;
   }
 
@@ -774,6 +783,12 @@
       s.rgb = hexToRgb(s.node.color); s.brgb = brighten(s.node.color);
       s.t = el('text', { fill: s.node.ink });
       s.t.textContent = s.node.name;
+      s.lines = 1;
+      { const w = s.node.name.split(' '); if (w.length > 1) {
+          let best = null;
+          for (let i = 1; i < w.length; i++) { const a = w.slice(0, i).join(' '), b = w.slice(i).join(' '); const m = Math.max(a.length, b.length); if (!best || m < best.m) best = { a, b, m }; }
+          s.split = best;
+      } }
       g.append(s.p, s.t); segG.append(g); s.g = g;
     });
     segs.forEach(s => { s.parentSeg = segs.find(o => o.node === s.node.parent) || null; });
@@ -797,8 +812,19 @@
       const rm = (s.r0 + r1) / 2;
       const arcW = (D1 - D0) * Math.PI / 180 * rm;
       const radial = r1 - s.r0 - 18;
-      const fs = Math.min(baseFont(s) * (1 + .55 * e), arcW * 0.8, radial / (s.node.name.length * 0.6));
-      if (fs * viewS() < 14) { s.t.setAttribute('visibility', 'hidden'); continue; }
+      const want = baseFont(s) * (1 + .55 * e);
+      const fs1 = Math.min(want, arcW * 0.8, radial / (s.node.name.length * 0.6));
+      const fs2 = s.split ? Math.min(want, arcW * 0.8 / 2.15, radial / (s.split.m * 0.6)) : 0;
+      const two = fs2 > fs1 * 1.15, fs = two ? fs2 : fs1;
+      if ((two ? 2 : 1) !== s.lines) {
+        s.lines = two ? 2 : 1;
+        s.t.textContent = '';
+        if (two) {
+          const t1 = el('tspan', { x: 0, dy: '-0.55em' }), t2 = el('tspan', { x: 0, dy: '1.1em' });
+          t1.textContent = s.split.a; t2.textContent = s.split.b; s.t.append(t1, t2);
+        } else s.t.textContent = s.node.name;
+      }
+      if (fs * viewS() < 11) { s.t.setAttribute('visibility', 'hidden'); continue; }
       const flip = mod(PTR + Dm, 360) > 180;
       s.t.setAttribute('visibility', 'visible');
       s.t.setAttribute('font-size', fs.toFixed(1));
