@@ -542,29 +542,64 @@
   // The two settled states take half the wheel.
   const STATES = [
     { name: 'Settled', color: '#6E987F', tone: 'pleasant', fams: [
-      { name: 'Grounded', color: '#5F8577', leaves: ['steady inside', 'feet on the floor', 'I can handle this', 'nothing to fix'] },
-      { name: 'With others', color: '#7C9A5E', leaves: ['glad of company', 'I feel seen', 'easy to reach out', 'warm toward people'] },
-      { name: 'Clear-headed', color: '#4D7E86', leaves: ['thinking straight', 'one thing at a time', 'I know what’s next'] },
-      { name: 'Resting', color: '#6A9A8E', leaves: ['nicely tired', 'nowhere to be', 'body loose', 'slow and okay'] } ] },
+      { name: 'Grounded', color: '#5F8577', secs: {
+        'steady inside': ['Calm', 'Serene'], 'feet on the floor': ['Relaxed', 'Safe'],
+        'I can handle this': ['Confident', 'Strong'], 'nothing to fix': ['Content', 'Satisfied'] } },
+      { name: 'With others', color: '#7C9A5E', secs: {
+        'glad of company': ['Jovial', 'Pleased'], 'I feel seen': ['Valued', 'Respected', 'Accepted'],
+        'easy to reach out': ['Trusting', 'Receptive'], 'warm toward people': ['Loving', 'Generous'] } },
+      { name: 'Clear-headed', color: '#4D7E86', secs: {
+        'thinking straight': ['Aware', 'Self-assured'], 'one thing at a time': ['Calm', 'Thoughtful'],
+        'I know what’s next': ['Optimistic', 'Motivated'] } },
+      { name: 'Resting', color: '#6A9A8E', secs: {
+        'nicely tired': ['Satisfied', 'Relaxed'], 'nowhere to be': ['Free', 'Chilled'],
+        'body loose': ['Relaxed', 'Relieved'], 'slow and okay': ['Content', 'Pensive'] } } ] },
     { name: 'Lit up', color: '#D9AE55', tone: 'pleasant', fams: [
-      { name: 'Playful', color: '#E0B44E', leaves: ['silly and light', 'laughing easily', 'up for anything'] },
-      { name: 'In the flow', color: '#C98A3A', leaves: ['time disappears', 'fully absorbed', 'it’s just working'] },
-      { name: 'Buzzing', color: '#CF9566', leaves: ['ideas everywhere', 'restless, in a good way', 'a bit too wound up'] } ] },
+      { name: 'Playful', color: '#E0B44E', secs: {
+        'silly and light': ['Cheeky', 'Amused'], 'laughing easily': ['Amused', 'Jovial'], 'up for anything': ['Daring', 'Eager'] } },
+      { name: 'In the flow', color: '#C98A3A', secs: {
+        'time disappears': ['Fascinated', 'Inspired'], 'fully absorbed': ['Curious', 'Stimulated'], 'it’s just working': ['Confident', 'Successful'] } },
+      { name: 'Buzzing', color: '#CF9566', secs: {
+        'ideas everywhere': ['Inspired', 'Imaginative', 'Energized'], 'restless, in a good way': ['Eager', 'Energetic'],
+        'a bit too wound up': ['Energetic', 'Agitated'] } } ] },
     { name: 'Revved', color: '#B9503F', fams: [
-      { name: 'Fired up', color: '#B5463E', leaves: ['this isn’t right', 'ready to argue', 'jaw and fists tight', 'about to snap'] },
-      { name: 'On edge', color: '#C9773D', leaves: ['watching for trouble', 'bracing for the worst', 'want to get out', 'heart racing'] },
-      { name: 'Overloaded', color: '#A9574A', leaves: ['too much input', 'noise hurts', 'head too full', 'need to leave now'] },
-      { name: 'Rushed', color: '#8C8547', leaves: ['behind on everything', 'no time to breathe', 'can’t slow down'] } ] },
+      { name: 'Fired up', color: '#B5463E', secs: {
+        'this isn’t right': ['Indignant', 'Resentful'], 'ready to argue': ['Confrontational', 'Provoked'],
+        'jaw and fists tight': ['Furious', 'Hostile'], 'about to snap': ['Infuriated', 'Agitated'] } },
+      { name: 'On edge', color: '#C9773D', secs: {
+        'watching for trouble': ['Nervous', 'Apprehensive'], 'bracing for the worst': ['Worried', 'Uneasy'],
+        'want to get out': ['Frightened', 'Exposed'], 'heart racing': ['Nervous', 'Frightened'] } },
+      { name: 'Overloaded', color: '#A9574A', secs: {
+        'too much input': ['Overwhelmed', 'Agitated'], 'noise hurts': ['Annoyed', 'Overwhelmed'],
+        'head too full': ['Overwhelmed', 'Distracted'], 'need to leave now': ['Out of control', 'Exposed'] } },
+      { name: 'Rushed', color: '#8C8547', secs: {
+        'behind on everything': ['Pressured', 'Inadequate'], 'no time to breathe': ['Rushed', 'Pressured'],
+        'can’t slow down': ['Impatient', 'Out of control'] } } ] },
     { name: 'Shut down', color: '#4F7FA6', fams: [
-      { name: 'Frozen', color: '#5A8BAC', leaves: ['hard to get going', 'stuck between options', 'rooted to the spot'] },
-      { name: 'Collapsed', color: '#4F6F96', leaves: ['nothing left', 'what’s the point', 'everything is heavy', 'want to hide away'] },
-      { name: 'Numb', color: '#7C8FA6', leaves: ['feel nothing much', 'far from myself', 'watching from outside'] },
-      { name: 'Foggy', color: '#6E6787', leaves: ['can’t think', 'words won’t come', 'slow and blurry'] } ] },
+      { name: 'Frozen', color: '#5A8BAC', secs: {
+        'hard to get going': ['Apathetic', 'Discouraged'], 'stuck between options': ['Unsure', 'Perplexed'],
+        'rooted to the spot': ['Helpless', 'Frightened'] } },
+      { name: 'Collapsed', color: '#4F6F96', secs: {
+        'nothing left': ['Exhausted', 'Drained'], 'what’s the point': ['Hopeless', 'Apathetic'],
+        'everything is heavy': ['Sorrowful', 'Miserable'], 'want to hide away': ['Ashamed', 'Withdrawn'] } },
+      { name: 'Numb', color: '#7C8FA6', secs: {
+        'feel nothing much': ['Numb', 'Indifferent'], 'far from myself': ['Empty', 'Isolated'],
+        'watching from outside': ['Withdrawn', 'Empty'] } },
+      { name: 'Foggy', color: '#6E6787', secs: {
+        'can’t think': ['Distracted', 'Perplexed'], 'words won’t come': ['Unsure', 'Inadequate'],
+        'slow and blurry': ['Exhausted', 'Apathetic'] } } ] },
     { name: 'Adapting', color: '#8A6E9A', fams: [
-      { name: 'Pleasing', color: '#A86B78', leaves: ['yes when I mean no', 'keeping the peace', 'my needs can wait'] },
-      { name: 'Masking', color: '#8A6E9A', leaves: ['acting normal', 'performing okay', 'tired of pretending'] },
-      { name: 'Shrinking', color: '#9C7F8E', leaves: ['taking up less space', 'staying quiet', 'hoping no one notices'] },
-      { name: 'Self-blaming', color: '#7E5E77', leaves: ['it’s all my fault', 'I should be better', 'replaying what I said'] } ] }
+      { name: 'Pleasing', color: '#A86B78', secs: {
+        'yes when I mean no': ['Pressured', 'Resentful'], 'keeping the peace': ['Uneasy', 'Hesitant'],
+        'my needs can wait': ['Neglected', 'Insignificant'] } },
+      { name: 'Masking', color: '#8A6E9A', secs: {
+        'acting normal': ['Exposed', 'Uneasy'], 'performing okay': ['Isolated', 'Fragile'], 'tired of pretending': ['Drained', 'Isolated'] } },
+      { name: 'Shrinking', color: '#9C7F8E', secs: {
+        'taking up less space': ['Insignificant', 'Inferior'], 'staying quiet': ['Hesitant', 'Unsure'],
+        'hoping no one notices': ['Exposed', 'Embarrassed'] } },
+      { name: 'Self-blaming', color: '#7E5E77', secs: {
+        'it’s all my fault': ['Ashamed', 'Remorseful'], 'I should be better': ['Inadequate', 'Inferior'],
+        'replaying what I said': ['Embarrassed', 'Mortified'] } } ] }
   ];
   const ABOUT_S = {
     Settled: { d: 'Safe enough to rest, think and connect.', n: 'The calm, social state: the body is not on guard.' },
@@ -812,19 +847,25 @@
   }
 
   function renderAbout(node) {
-    let a;
-    if (mode === 'states') {
+    let a, inFeelings = null;
+    if (mode === 'states' && node.depth === 4) {
+      // an emotion reached from the body: its meaning, and where it lives on the Feelings wheel
+      a = ABOUT[node.name] || {};
+      const f = BYNAME[node.name];
+      if (f) inFeelings = pathOf(f);
+    } else if (mode === 'states') {
       a = ABOUT_S[node.name];
       if (!a && node.parent) { const pa = ABOUT_S[node.parent.name] || {}; a = { d: pa.d ? `${node.parent.name}: ${pa.d.charAt(0).toLowerCase()}${pa.d.slice(1)}` : '' }; }
       a = a || {};
     } else a = ABOUT[node.name] || {};
     $('def').textContent = a.d || '';
     const rel = $('rel'); rel.textContent = '';
-    const name = (n, nodeRef) => { const b = document.createElement('b'); const i = document.createElement('i'); const x = nodeRef || BYNAME[n]; i.style.background = x ? x.color : '#B9BFCC'; b.append(i, mode === 'states' ? n : n.toLowerCase()); return b; };
+    const name = (n, nodeRef) => { const b = document.createElement('b'); const i = document.createElement('i'); const x = nodeRef || BYNAME[n]; i.style.background = x ? x.color : '#B9BFCC'; b.append(i, mode === 'states' && nodeRef && nodeRef.depth === 3 ? n : n.toLowerCase()); return b; };
     const add = (...parts) => { if (rel.childNodes.length) rel.append(' '); parts.forEach(p => rel.append(p)); };
     if (a.m) add('A blend of ', name(a.m[0]), ' and ', name(a.m[1]), '.');
     if (a.n) add(a.n);
     if (a.o) add('Opposite of ', name(a.o), '.');
+    if (inFeelings) { add(`On the Feelings wheel: ${inFeelings.join(' › ')}.`); return; }
     if (!a.m && !a.n && !a.o && node.parent && node.parent.children) {
       const sib = node.parent.children.filter(c => c !== node).slice(0, 3);
       if (node.depth === 1) return;
@@ -1205,7 +1246,7 @@
 
   // ---------- Feelings or body states ----------
   function landOnCalm() {
-    const want = mode === 'states' ? ['steady inside', 'Grounded', 'Settled'] : ['Calm', 'Peaceful', 'Easy'];
+    const want = mode === 'states' ? ['Serene', 'steady inside', 'Grounded'] : ['Calm', 'Peaceful', 'Easy'];
     const t = want.map(w => segs.find(x => x.node.name === w)).find(Boolean) || segs[0];
     rot = PTR - t.mid; draw();
   }
