@@ -78,6 +78,9 @@
   #centerG { cursor: pointer; }
   #centerG text { text-anchor: middle; dominant-baseline: central; font-family: "Manrope", system-ui, sans-serif; pointer-events: none; fill: var(--ink); }
 
+  .wheeltype { display: flex; gap: 4px; padding: 4px; margin-top: 4px; background: var(--panel); border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); }
+  .wheeltype button { border: 0; background: none; border-radius: 999px; padding: 9px 18px; min-height: 40px; font-size: 16px; font-weight: 600; color: var(--ink-soft); }
+  .wheeltype button[aria-pressed="true"] { background: var(--accent); color: #fff; }
   .hdr-right { display: flex; align-items: center; gap: 10px; }
   .rings { display: flex; align-items: center; gap: 4px; background: var(--panel); border-radius: 999px; padding: 3px 4px 3px 12px; box-shadow: inset 0 0 0 1px var(--line); }
   .rings span { font-size: 15px; font-weight: 600; color: var(--ink-soft); margin-right: 4px; }
@@ -175,6 +178,9 @@
 </header>
 
 <main>
+  <div class="wheeltype" role="group" aria-label="Which wheel">
+    <button data-w="feelings">Feelings</button><button data-w="states">Body states</button>
+  </div>
   <h1 id="prompt">How are you, right now?</h1>
   <div class="wheelwrap">
     <div class="pointer" aria-hidden="true"></div>
@@ -530,6 +536,63 @@
     Energetic: { d: 'Full of physical energy.' }
   };
 
+
+  // ---------- Second wheel: body states (state → pattern → how it sounds), in plain words ----------
+  // Loosely after the three nervous-system states (safe, mobilised, shut down) plus their blends.
+  // The two settled states take half the wheel.
+  const STATES = [
+    { name: 'Settled', color: '#6E987F', tone: 'pleasant', fams: [
+      { name: 'Grounded', color: '#5F8577', leaves: ['steady inside', 'feet on the floor', 'I can handle this', 'nothing to fix'] },
+      { name: 'With others', color: '#7C9A5E', leaves: ['glad of company', 'I feel seen', 'easy to reach out', 'warm toward people'] },
+      { name: 'Clear-headed', color: '#4D7E86', leaves: ['thinking straight', 'one thing at a time', 'I know what’s next'] },
+      { name: 'Resting', color: '#6A9A8E', leaves: ['nicely tired', 'nowhere to be', 'body loose', 'slow and okay'] } ] },
+    { name: 'Lit up', color: '#D9AE55', tone: 'pleasant', fams: [
+      { name: 'Playful', color: '#E0B44E', leaves: ['silly and light', 'laughing easily', 'up for anything'] },
+      { name: 'In the flow', color: '#C98A3A', leaves: ['time disappears', 'fully absorbed', 'it’s just working'] },
+      { name: 'Buzzing', color: '#CF9566', leaves: ['ideas everywhere', 'restless, in a good way', 'a bit too wound up'] } ] },
+    { name: 'Revved', color: '#B9503F', fams: [
+      { name: 'Fired up', color: '#B5463E', leaves: ['this isn’t right', 'ready to argue', 'jaw and fists tight', 'about to snap'] },
+      { name: 'On edge', color: '#C9773D', leaves: ['watching for trouble', 'bracing for the worst', 'want to get out', 'heart racing'] },
+      { name: 'Overloaded', color: '#A9574A', leaves: ['too much input', 'noise hurts', 'head too full', 'need to leave now'] },
+      { name: 'Rushed', color: '#8C8547', leaves: ['behind on everything', 'no time to breathe', 'can’t slow down'] } ] },
+    { name: 'Shut down', color: '#4F7FA6', fams: [
+      { name: 'Frozen', color: '#5A8BAC', leaves: ['hard to get going', 'stuck between options', 'rooted to the spot'] },
+      { name: 'Collapsed', color: '#4F6F96', leaves: ['nothing left', 'what’s the point', 'everything is heavy', 'want to hide away'] },
+      { name: 'Numb', color: '#7C8FA6', leaves: ['feel nothing much', 'far from myself', 'watching from outside'] },
+      { name: 'Foggy', color: '#6E6787', leaves: ['can’t think', 'words won’t come', 'slow and blurry'] } ] },
+    { name: 'Adapting', color: '#8A6E9A', fams: [
+      { name: 'Pleasing', color: '#A86B78', leaves: ['yes when I mean no', 'keeping the peace', 'my needs can wait'] },
+      { name: 'Masking', color: '#8A6E9A', leaves: ['acting normal', 'performing okay', 'tired of pretending'] },
+      { name: 'Shrinking', color: '#9C7F8E', leaves: ['taking up less space', 'staying quiet', 'hoping no one notices'] },
+      { name: 'Self-blaming', color: '#7E5E77', leaves: ['it’s all my fault', 'I should be better', 'replaying what I said'] } ] }
+  ];
+  const ABOUT_S = {
+    Settled: { d: 'Safe enough to rest, think and connect.', n: 'The calm, social state: the body is not on guard.' },
+    'Lit up': { d: 'Safe, with energy to play, make and explore.', n: 'Safety plus energy: the good kind of activation.' },
+    Revved: { d: 'The body is mobilised to fight, flee or push through.', n: 'Fight or flight. Useful in short bursts, tiring if it stays on.' },
+    'Shut down': { d: 'Energy drops and the body goes still to protect you.', n: 'Freeze or collapse: what the body does when fighting or fleeing seems pointless.' },
+    Adapting: { d: 'Staying safe by fitting in, pleasing or hiding.', n: 'Sometimes called fawning or masking.' },
+    Grounded: { d: 'Steady, present and in your body.' },
+    'With others': { d: 'Feeling safe and warm around people.' },
+    'Clear-headed': { d: 'Able to think, plan and choose.' },
+    Resting: { d: 'Slowed down in a way that feels good.' },
+    Playful: { d: 'Light, joking, open to fun.' },
+    'In the flow': { d: 'Absorbed in something that is going well.' },
+    Buzzing: { d: 'High energy and excitement, sometimes tipping into too much.' },
+    'Fired up': { d: 'Ready to push back or fight.' },
+    'On edge': { d: 'Alert for danger, ready to run.' },
+    Overloaded: { d: 'More input than you can process right now.' },
+    Rushed: { d: 'Racing against time.' },
+    Frozen: { d: 'Stuck: the body won’t start or choose.' },
+    Collapsed: { d: 'Drained and low, as if the power went out.' },
+    Numb: { d: 'Cut off from feelings or from your body.' },
+    Foggy: { d: 'Thinking and speaking slow down.' },
+    Pleasing: { d: 'Keeping others happy to stay safe.' },
+    Masking: { d: 'Hiding how you really are to fit in.' },
+    Shrinking: { d: 'Making yourself less visible.' },
+    'Self-blaming': { d: 'Turning distress on yourself.' }
+  };
+
   const hexToRgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const rgbToHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
   const mix = (h, t) => rgbToHex(hexToRgb(h).map(v => v + (255 - v) * t));
@@ -560,29 +623,45 @@
     return { ink, tint };
   }
 
-  const ROOT = { name: '', depth: 0, children: [] };
-  for (const q of QUADS) {
-    const qs = familyShades(q.color), tone = q.tone || 'unpleasant';
-    const qn = { name: q.name, depth: 1, parent: ROOT, color: q.color, ink: qs.ink, tone, children: [] };
-    for (const f of q.fams) {
-      const { ink, tint } = familyShades(f.color);
-      const fn = { name: f.name, depth: 2, parent: qn, color: f.color, ink, tone, children: [] };
-      let k = 0;
-      Object.entries(f.secs).forEach(([s2, leaves], i) => {
-        const sn = { name: s2, depth: 3, parent: fn, tone, ink, color: tint(.14 + .08 * (i % 2)), children: [] };
-        leaves.forEach(l => sn.children.push({ name: l, depth: 4, parent: sn, tone, ink, leaves: 1, color: tint(.34 + .08 * (k++ % 2)) }));
-        sn.leaves = leaves.length;
-        fn.children.push(sn);
-      });
-      fn.leaves = fn.children.reduce((a, x) => a + x.leaves, 0);
-      qn.children.push(fn);
+  // Builds a wheel: quarters → families → (secondary →) specific. Families with `leaves` stop one level sooner.
+  function buildTree(spec) {
+    const root = { name: '', depth: 0, children: [] };
+    let maxDepth = 0;
+    for (const q of spec) {
+      const qs = familyShades(q.color), tone = q.tone || 'unpleasant';
+      const qn = { name: q.name, depth: 1, parent: root, color: q.color, ink: qs.ink, tone, children: [] };
+      for (const f of q.fams) {
+        const { ink, tint } = familyShades(f.color);
+        const fn = { name: f.name, depth: 2, parent: qn, color: f.color, ink, tone, children: [] };
+        let k = 0;
+        if (f.leaves) {
+          f.leaves.forEach(l => fn.children.push({ name: l, depth: 3, parent: fn, tone, ink, leaves: 1, color: tint(.26 + .1 * (k++ % 2)) }));
+          maxDepth = Math.max(maxDepth, 3);
+        } else {
+          Object.entries(f.secs).forEach(([s2, leaves], i) => {
+            const sn = { name: s2, depth: 3, parent: fn, tone, ink, color: tint(.14 + .08 * (i % 2)), children: [] };
+            leaves.forEach(l => sn.children.push({ name: l, depth: 4, parent: sn, tone, ink, leaves: 1, color: tint(.34 + .08 * (k++ % 2)) }));
+            sn.leaves = leaves.length;
+            fn.children.push(sn);
+          });
+          maxDepth = Math.max(maxDepth, 4);
+        }
+        fn.leaves = fn.children.reduce((a, x) => a + x.leaves, 0);
+        qn.children.push(fn);
+      }
+      qn.leaves = qn.children.reduce((a, x) => a + x.leaves, 0);
+      root.children.push(qn);
     }
-    qn.leaves = qn.children.reduce((a, x) => a + x.leaves, 0);
-    ROOT.children.push(qn);
+    root.leaves = root.children.reduce((a, c) => a + c.leaves, 0);
+    root.maxDepth = maxDepth;
+    return root;
   }
-  ROOT.leaves = ROOT.children.reduce((a, c) => a + c.leaves, 0);
+  const WHEELS = { feelings: buildTree(QUADS), states: buildTree(STATES) };
+  let mode = 'feelings';
+  try { const m = localStorage.getItem('ifeel.wheel'); if (WHEELS[m]) mode = m; } catch (e) {}
+  let ROOT = WHEELS[mode];
   const BYNAME = {};
-  (function walk(n) { for (const c of n.children || []) { if (!BYNAME[c.name]) BYNAME[c.name] = c; walk(c); } })(ROOT);
+  (function walk(n) { for (const c of n.children || []) { if (!BYNAME[c.name]) BYNAME[c.name] = c; walk(c); } })(WHEELS.feelings);
   const pathOf = n => { const p = []; while (n && n.depth) { p.unshift(n.name); n = n.parent; } return p; };
   const coreOf = n => { while (n.depth > 1) n = n.parent; return n; };
 
@@ -624,7 +703,7 @@
   const fish = d => { const k = K * (1 - .75 * zf()), n = Math.round(d / 360), r = d - 360 * n, x = r / 180; return 180 * (k + 1) * x / (k * Math.abs(x) + 1) + 360 * n; };
 
   function layout(node) {
-    const out = [], n = Math.min(layers, 4 - node.depth), radii = RADII[n];
+    const out = [], n = Math.min(layers, ROOT.maxDepth - node.depth), radii = RADII[n];
     (function place(parent, a0, span, ring) {
       const kids = parent.children;
       let spans;
@@ -733,10 +812,15 @@
   }
 
   function renderAbout(node) {
-    const a = ABOUT[node.name] || {};
+    let a;
+    if (mode === 'states') {
+      a = ABOUT_S[node.name];
+      if (!a && node.parent) { const pa = ABOUT_S[node.parent.name] || {}; a = { d: pa.d ? `${node.parent.name}: ${pa.d.charAt(0).toLowerCase()}${pa.d.slice(1)}` : '' }; }
+      a = a || {};
+    } else a = ABOUT[node.name] || {};
     $('def').textContent = a.d || '';
     const rel = $('rel'); rel.textContent = '';
-    const name = n => { const b = document.createElement('b'); const i = document.createElement('i'); const x = BYNAME[n]; i.style.background = x ? x.color : '#B9BFCC'; b.append(i, n.toLowerCase()); return b; };
+    const name = (n, nodeRef) => { const b = document.createElement('b'); const i = document.createElement('i'); const x = nodeRef || BYNAME[n]; i.style.background = x ? x.color : '#B9BFCC'; b.append(i, mode === 'states' ? n : n.toLowerCase()); return b; };
     const add = (...parts) => { if (rel.childNodes.length) rel.append(' '); parts.forEach(p => rel.append(p)); };
     if (a.m) add('A blend of ', name(a.m[0]), ' and ', name(a.m[1]), '.');
     if (a.n) add(a.n);
@@ -744,7 +828,7 @@
     if (!a.m && !a.n && !a.o && node.parent && node.parent.children) {
       const sib = node.parent.children.filter(c => c !== node).slice(0, 3);
       if (node.depth === 1) return;
-      add('Close to ', ...sib.flatMap((c, i) => [name(c.name), i < sib.length - 2 ? ', ' : i === sib.length - 2 ? ' and ' : '']), '.');
+      add('Close to ', ...sib.flatMap((c, i) => [name(c.name, c), i < sib.length - 2 ? ', ' : i === sib.length - 2 ? ' and ' : '']), '.');
     }
   }
 
@@ -1007,7 +1091,7 @@
   }
   $('cancelLog').addEventListener('click', hide);
   $('saveLog').addEventListener('click', () => {
-    const entry = { t: Date.now(), name: chosen.name, path: pathOf(chosen), color: chosen.color, core: coreOf(chosen).name, tone: chosen.tone, level, zones: [...zonesOn], energy, note: $('note').value.trim() };
+    const entry = { t: Date.now(), wheel: mode, name: chosen.name, path: pathOf(chosen), color: chosen.color, core: coreOf(chosen).name, tone: chosen.tone, level, zones: [...zonesOn], energy, note: $('note').value.trim() };
     const list = load(); list.unshift(entry); store(list);
     openAfter(entry);
   });
@@ -1119,10 +1203,28 @@
     }
   }
 
-  // ---------- Start: land on Peaceful › Calm, then three breaths ----------
+  // ---------- Feelings or body states ----------
+  function landOnCalm() {
+    const want = mode === 'states' ? ['steady inside', 'Grounded', 'Settled'] : ['Calm', 'Peaceful', 'Easy'];
+    const t = want.map(w => segs.find(x => x.node.name === w)).find(Boolean) || segs[0];
+    rot = PTR - t.mid; draw();
+  }
+  function paintWheelType() { document.querySelectorAll('.wheeltype button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === mode)); }
+  document.querySelectorAll('.wheeltype button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.w === mode) return;
+    if (breathing) endBreath(true);
+    mode = b.dataset.w; paintWheelType();
+    try { localStorage.setItem('ifeel.wheel', mode); } catch (e) {}
+    stop();
+    tween(160, k => { zoomG.style.opacity = 1 - k; }, () => {
+      ROOT = WHEELS[mode]; focus = ROOT; build(); landOnCalm(); setView();
+      tween(240, k => { zoomG.style.opacity = k; });
+    });
+  }));
+
+  // ---------- Start: land somewhere calm, then three breaths ----------
   build();
-  const calm = segs.find(s => s.node.name === 'Calm') || segs.find(s => s.node.name === 'Peaceful');
-  rot = PTR - calm.mid; draw();
+  landOnCalm(); paintWheelType();
   paintRings(); setView();
   startBreath();
 }
